@@ -7,6 +7,7 @@ Item {
     property int fireStage: 0
     property color accentColor: "#00f0ff"
     property real glowPulse: 0.0
+    readonly property real cardTopY: gpuImage.y
 
     property var particles: []
     property real _time: 0.0
@@ -73,9 +74,9 @@ Item {
             decay = 0.010 + Math.random() * 0.009;
             size = 14 + Math.random() * (14 + st * 3);
         } else if (kind === "flame") {
-            vy = -(1.2 + Math.random() * (1.2 + st * 0.55));
-            decay = 0.025 + Math.random() * 0.022;
-            size = 10 + Math.random() * (10 + st * 4.5);
+            vy = -(1.1 + Math.random() * (0.9 + st * 0.35));
+            decay = 0.032 + Math.random() * 0.024;
+            size = 8 + Math.random() * (7 + st * 2.5);
         }
 
         var p = {
@@ -201,13 +202,14 @@ Item {
                 ctx.fill();
             } else if (p.kind === "flame") {
                 ctx.globalCompositeOperation = "lighter";
-                var flameH = p.size * (st >= 4 ? 2.6 : 2.1);
-                var flameW = p.size * 0.65;
+                var flameH = p.size * (st >= 4 ? 1.85 : 1.55);
+                var flameW = p.size * 0.60;
                 var sway = Math.sin(fxRoot._time * 13.0 + p.seed) * flameW * 0.45;
-                var tipY = p.y - flameH;
+                var tipY = Math.max(4, p.y - flameH);
+                var edgeFade = Math.max(0.0, Math.min(1.0, (p.y - flameH * 0.4) / 26.0));
 
                 var fg = ctx.createLinearGradient(p.x, p.y + flameW * 0.4, p.x + sway, tipY);
-                var fa = Math.min(0.85, a * (st >= 4 ? 0.72 : 0.58));
+                var fa = Math.min(0.85, a * (st >= 4 ? 0.72 : 0.58)) * edgeFade;
                 if (st >= 4 && a > 0.55) {
                     fg.addColorStop(0.0, "rgba(255, 245, 190, " + fa.toFixed(3) + ")");
                     fg.addColorStop(0.45, "rgba(255, 130, 15, " + (fa * 0.78).toFixed(3) + ")");
@@ -245,14 +247,14 @@ Item {
         onPaint: fxRoot.drawParticles(getContext("2d"), false)
     }
 
-    // RTX 5090 Founders Edition centerpiece
+    // RTX 5090 Founders Edition centerpiece (leaves generous flame headroom above)
     Image {
         id: gpuImage
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 0
-        width: parent.width * 0.95
-        height: parent.height * 0.86
+        width: parent.width * 0.94
+        height: parent.height * 0.68
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true

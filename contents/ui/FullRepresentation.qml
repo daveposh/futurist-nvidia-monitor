@@ -26,20 +26,18 @@ Item {
     }
 
     ColumnLayout {
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: Math.round(12 * fullRep.uiScale)
-        anchors.rightMargin: Math.round(12 * fullRep.uiScale)
+        anchors.fill: parent
+        anchors.margins: Math.round(6 * fullRep.uiScale)
         spacing: Math.round(2 * fullRep.uiScale)
 
         // Frameless RTX 5090 FE floating with dynamic Smolder / Smoke / Fire / Blazing Fire
         Item {
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.min(fullRep.height - Math.round(68 * fullRep.uiScale), Math.round(215 * fullRep.uiScale))
-            Layout.minimumHeight: Math.round(120 * fullRep.uiScale)
+            Layout.fillHeight: true
+            Layout.minimumHeight: Math.round(140 * fullRep.uiScale)
 
             Components.GpuFireFx {
+                id: gpuFx
                 anchors.fill: parent
                 opacity: fullRep.showProcesses ? 0.22 : 1.0
                 fireStage: root.effectiveFireStage
@@ -61,10 +59,9 @@ Item {
             // Minimal floating temp / fire-stage readout right above the 5090 FE
             Row {
                 id: tempRow
-                anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.topMargin: Math.round(16 * fullRep.uiScale)
                 anchors.rightMargin: Math.round(14 * fullRep.uiScale)
+                y: Math.max(4, gpuFx.cardTopY - height - Math.round(4 * fullRep.uiScale))
                 spacing: Math.round(8 * fullRep.uiScale)
                 visible: !fullRep.showProcesses
 
