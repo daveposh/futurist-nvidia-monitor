@@ -34,6 +34,8 @@ Item {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumHeight: Math.round(120 * fullRep.uiScale)
+            implicitHeight: Math.round(240 * fullRep.uiScale)
 
             Components.GpuFireFx {
                 anchors.fill: parent
@@ -299,9 +301,10 @@ Item {
         // Frameless 3-column telemetry readout floating cleanly below the 5090 FE
         RowLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false
+            Layout.preferredHeight: Math.round(54 * fullRep.uiScale)
             Layout.leftMargin: Math.round(10 * fullRep.uiScale)
             Layout.rightMargin: Math.round(10 * fullRep.uiScale)
-            implicitHeight: Math.round(52 * fullRep.uiScale)
             spacing: Math.round(14 * fullRep.uiScale)
 
             // VRAM
@@ -356,7 +359,7 @@ Item {
             // GPU PROCESSES (clickable toggle)
             Item {
                 Layout.preferredWidth: Math.round(72 * fullRep.uiScale)
-                Layout.fillHeight: true
+                implicitHeight: Math.round(52 * fullRep.uiScale)
 
                 ColumnLayout {
                     anchors.centerIn: parent
