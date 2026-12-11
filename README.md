@@ -15,7 +15,8 @@ A frameless KDE Plasma 6 desktop widget featuring an **NVIDIA GeForce RTX 5090 F
   - `SMOKE` (`35–60%` TDP) — rising smoke plumes and sparks
   - `FIRE` (`60–85%` TDP) — flickering additive flame tongues and sparks
   - `BLAZING` (`≥ 85%` TDP) — intense white-hot / orange / crimson flames
-  - Click the 5090 FE image to cycle through preview stages (`SMOLDER` → `SMOKE` → `FIRE` → `BLAZING` → live telemetry).
+  - Click the **5090 FE** or **PROCS** counter to view active GPU processes (with PID, type, and VRAM usage) and kill any process directly.
+  - Click the top-right temperature readout to cycle through fire preview stages (`SMOLDER` → `SMOKE` → `FIRE` → `BLAZING` → live telemetry).
 
 ## Installation
 

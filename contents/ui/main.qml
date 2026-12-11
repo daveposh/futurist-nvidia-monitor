@@ -57,6 +57,7 @@ PlasmoidItem {
     property int fanSpeed: 0
     property int gpuProcCount: 0
     property int gpuComputeProcCount: 0
+    property var gpuProcesses: []
 
     // Fire stage: 0=Cool/Idle, 1=Smolder, 2=Smoke, 3=Fire, 4=Blazing Fire
     property int previewStageOverride: -1
@@ -87,7 +88,8 @@ PlasmoidItem {
 
     readonly property string telemetryCmd:
         "nvidia-smi --query-gpu=name,power.draw,power.limit,memory.used,memory.total,utilization.gpu,temperature.gpu,fan.speed --format=csv,noheader,nounits 2>/dev/null; " +
-        "nvidia-smi pmon -c 1 2>/dev/null | awk '!/^#/{c++; if($3==\"C\" || $3==\"C+G\") comp++} END{printf \"PROCS,%d,%d\\n\", c+0, comp+0}'"
+        "nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader,nounits 2>/dev/null | awk -F',' '{gsub(/ /,\"\",$1); gsub(/ /,\"\",$2); if($1!=\"\") printf \"VMEM,%s,%s\\n\",$1,$2}'; " +
+        "nvidia-smi pmon -c 1 2>/dev/null | awk '!/^#/ && NF>=10 {printf \"PROC,%s,%s,%s\\n\",$2,$3,$10}'"
 
     toolTipMainText: gpuName
     toolTipSubText: "PWR: " + Math.round(powerDraw) + "/" + Math.round(powerLimit) + "W | VRAM: "
@@ -123,16 +125,36 @@ PlasmoidItem {
         if (!stdout) return;
         var lines = stdout.split(/\r?\n/);
         var parsedGpu = false;
+        var vramByPid = {};
+        var procs = [];
+        var compCount = 0;
 
         for (var i = 0; i < lines.length; i++) {
             var line = lines[i].trim();
             if (!line) continue;
 
-            if (line.indexOf("PROCS,") === 0) {
+            if (line.indexOf("VMEM,") === 0) {
+                var vParts = line.split(",");
+                if (vParts.length >= 3) {
+                    vramByPid[vParts[1].trim()] = safeFloat(vParts[2], 0);
+                }
+            } else if (line.indexOf("PROC,") === 0) {
                 var pParts = line.split(",");
-                if (pParts.length >= 3) {
-                    gpuProcCount = safeInt(pParts[1], 0);
-                    gpuComputeProcCount = safeInt(pParts[2], 0);
+                if (pParts.length >= 4) {
+                    var pidNum = safeInt(pParts[1], 0);
+                    var pType = pParts[2].trim();
+                    var pName = pParts.slice(3).join(",").trim();
+                    if (pidNum > 0) {
+                        var isComp = (pType.indexOf("C") !== -1);
+                        if (isComp) compCount += 1;
+                        procs.push({
+                            pid: pidNum,
+                            type: pType,
+                            name: pName,
+                            isCompute: isComp,
+                            vramMB: vramByPid[String(pidNum)] || 0
+                        });
+                    }
                 }
             } else if (!parsedGpu) {
                 var gParts = line.split(",");
@@ -168,6 +190,32 @@ PlasmoidItem {
 
         if (!parsedGpu) {
             gpuOnline = false;
+        }
+
+        procs.sort(function(a, b) {
+            if (a.isCompute !== b.isCompute) return a.isCompute ? -1 : 1;
+            if (a.vramMB !== b.vramMB) return b.vramMB - a.vramMB;
+            return b.pid - a.pid;
+        });
+        gpuProcesses = procs;
+        gpuProcCount = procs.length;
+        gpuComputeProcCount = compCount;
+    }
+
+    function killProcess(pid) {
+        var pidInt = parseInt(pid, 10);
+        if (isNaN(pidInt) || pidInt <= 0) return;
+        var cmd = "kill -TERM " + pidInt + " 2>/dev/null; sleep 0.3; kill -0 " + pidInt + " 2>/dev/null && kill -KILL " + pidInt + " 2>/dev/null; true";
+        killSource.connectSource(cmd);
+    }
+
+    Plasma5Support.DataSource {
+        id: killSource
+        engine: "executable"
+        connectedSources: []
+        onNewData: function(sourceName, data) {
+            disconnectSource(sourceName);
+            root.pollNow();
         }
     }
 
