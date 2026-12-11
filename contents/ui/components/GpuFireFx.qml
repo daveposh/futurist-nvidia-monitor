@@ -18,8 +18,7 @@ Item {
             backCanvas.requestPaint();
             frontCanvas.requestPaint();
         } else {
-            // Seed initial particles immediately so stage transitions are instant
-            var seedCount = fireStage === 1 ? 10 : (fireStage === 2 ? 18 : (fireStage === 3 ? 28 : 42));
+            var seedCount = fireStage === 1 ? 14 : (fireStage === 2 ? 26 : (fireStage === 3 ? 55 : 85));
             for (var i = 0; i < seedCount; i++) {
                 spawnParticle(true);
             }
@@ -30,53 +29,55 @@ Item {
 
     function spawnParticle(prewarm) {
         var cardW = gpuImage.paintedWidth > 0 ? gpuImage.paintedWidth : width * 0.85;
-        var cardH = gpuImage.paintedHeight > 0 ? gpuImage.paintedHeight : height * 0.72;
+        var cardH = gpuImage.paintedHeight > 0 ? gpuImage.paintedHeight : height * 0.65;
         var cardX = (width - cardW) * 0.5;
-        var cardY = height - cardH - 4;
+        var cardY = height - cardH;
 
         var st = fxRoot.fireStage;
         if (st <= 0) return;
 
-        var kind = "ember";
+        var kind = "spark";
         var r = Math.random();
         if (st === 1) {
-            kind = r < 0.75 ? "ember" : "wisp";
+            kind = r < 0.72 ? "spark" : "wisp";
         } else if (st === 2) {
-            kind = r < 0.62 ? "smoke" : "ember";
+            kind = r < 0.68 ? "smoke" : (r < 0.90 ? "spark" : "wisp");
         } else if (st === 3) {
-            kind = r < 0.52 ? "flame" : (r < 0.80 ? "smoke" : "ember");
+            kind = r < 0.62 ? "flame" : (r < 0.84 ? "smoke" : "spark");
         } else if (st >= 4) {
-            kind = r < 0.58 ? "flame" : (r < 0.78 ? "smoke" : "ember");
+            kind = r < 0.68 ? "flame" : (r < 0.86 ? "smoke" : "spark");
         }
 
-        // Emitter spans along the top exhaust vent & upper shroud
-        var rx = cardX + cardW * (0.16 + Math.random() * 0.68);
-        var ry = kind === "flame"
-            ? cardY + cardH * (0.06 + Math.random() * 0.24)
-            : cardY + cardH * (0.10 + Math.random() * 0.40);
+        // Match the 3/4 perspective slope of the RTX 5090 FE top exhaust edge
+        var fracX = 0.18 + Math.random() * 0.66;
+        var topSlopeY = cardY + cardH * (0.26 - 0.18 * fracX);
+        var rx = cardX + cardW * fracX;
+        var ry = (kind === "flame")
+            ? topSlopeY + cardH * (Math.random() * 0.10)
+            : topSlopeY + cardH * (-0.02 + Math.random() * 0.24);
 
-        var vx = (Math.random() - 0.5) * (kind === "ember" ? 1.1 : 0.65);
+        var vx = (Math.random() - 0.5) * (kind === "spark" ? 1.4 : 0.45);
         var vy = 0;
-        var life = 1.0;
         var decay = 0.02;
-        var size = 4;
+        var size = 8;
 
-        if (kind === "ember") {
-            vy = -(0.8 + Math.random() * (0.9 + st * 0.45));
-            decay = 0.015 + Math.random() * 0.015;
-            size = 1.6 + Math.random() * 2.4;
+        if (kind === "spark") {
+            vy = -(1.4 + Math.random() * (1.2 + st * 0.65));
+            decay = 0.020 + Math.random() * 0.022;
+            size = 1.0 + Math.random() * 1.3;
         } else if (kind === "wisp") {
-            vy = -(0.5 + Math.random() * 0.7);
-            decay = 0.012 + Math.random() * 0.010;
-            size = 10 + Math.random() * 14;
+            vy = -(0.6 + Math.random() * 0.7);
+            decay = 0.015 + Math.random() * 0.012;
+            size = 12 + Math.random() * 14;
         } else if (kind === "smoke") {
-            vy = -(0.7 + Math.random() * (0.8 + st * 0.25));
-            decay = 0.010 + Math.random() * 0.009;
-            size = 14 + Math.random() * (14 + st * 3);
+            vy = -(0.8 + Math.random() * (0.8 + st * 0.30));
+            decay = 0.012 + Math.random() * 0.010;
+            size = 14 + Math.random() * (14 + st * 4);
+            if (st >= 3) ry -= cardH * 0.14; // Smoke rises from the top of the flames
         } else if (kind === "flame") {
-            vy = -(1.1 + Math.random() * (0.9 + st * 0.35));
-            decay = 0.032 + Math.random() * 0.024;
-            size = 8 + Math.random() * (7 + st * 2.5);
+            vy = -(1.1 + Math.random() * (0.9 + st * 0.45));
+            decay = 0.028 + Math.random() * 0.022;
+            size = 14 + Math.random() * (12 + st * 4);
         }
 
         var p = {
@@ -88,14 +89,15 @@ Item {
             decay: decay,
             size: size,
             kind: kind,
-            front: (kind === "ember") || (kind === "flame" && Math.random() < 0.30) || (kind === "smoke" && Math.random() < 0.25),
+            tilt: (Math.random() - 0.5) * 0.28,
+            front: (kind === "spark") || (kind === "flame" && Math.random() < 0.28) || (kind === "smoke" && Math.random() < 0.25),
             seed: Math.random() * 6.28
         };
 
         if (prewarm) {
             var steps = Math.floor((1.0 - p.life) / p.decay);
-            p.x += p.vx * steps * 0.4;
-            p.y += p.vy * steps * 0.4;
+            p.x += p.vx * steps * 0.35;
+            p.y += p.vy * steps * 0.35;
         }
 
         particles.push(p);
@@ -106,8 +108,8 @@ Item {
         var st = fxRoot.fireStage;
         if (st <= 0) return;
 
-        var maxParticles = st === 1 ? 26 : (st === 2 ? 48 : (st === 3 ? 85 : 140));
-        var spawnPerTick = st === 1 ? 1 : (st === 2 ? 2 : (st === 3 ? 4 : 7));
+        var maxParticles = st === 1 ? 30 : (st === 2 ? 56 : (st === 3 ? 110 : 170));
+        var spawnPerTick = st === 1 ? 1 : (st === 2 ? 2 : (st === 3 ? 6 : 10));
 
         for (var s = 0; s < spawnPerTick; s++) {
             if (particles.length < maxParticles) {
@@ -121,15 +123,20 @@ Item {
             p.life -= p.decay;
             if (p.life <= 0) continue;
 
-            p.x += p.vx + Math.sin(_time * 4.0 + p.seed) * (p.kind === "ember" ? 0.35 : 0.22);
+            // Turbulent upward curl
+            var turb = Math.sin(_time * 6.5 + p.y * 0.05 + p.seed);
+            p.x += p.vx + turb * (p.kind === "spark" ? 0.55 : 0.42);
             p.y += p.vy;
 
             if (p.kind === "smoke" || p.kind === "wisp") {
-                p.size += 0.32;
-                p.vy *= 0.992;
+                p.size += 0.38;
+                p.vy *= 0.990;
             } else if (p.kind === "flame") {
-                p.size *= 0.985;
-                p.vy *= 1.012;
+                p.size *= 0.978;
+                p.vy *= 1.018;
+                p.tilt = turb * 0.18;
+            } else if (p.kind === "spark") {
+                p.vx *= 0.985;
             }
             alive.push(p);
         }
@@ -156,23 +163,23 @@ Item {
 
         var st = fxRoot.fireStage;
         var cardW = gpuImage.paintedWidth > 0 ? gpuImage.paintedWidth : w * 0.85;
-        var cardH = gpuImage.paintedHeight > 0 ? gpuImage.paintedHeight : h * 0.72;
+        var cardH = gpuImage.paintedHeight > 0 ? gpuImage.paintedHeight : h * 0.65;
         var cx = w * 0.5;
-        var cy = h - cardH * 0.52;
+        var cy = h - cardH * 0.55;
 
-        // Ambient heat/fire aura behind the 5090 FE (contained inside bounds so edges never clip)
+        // Ambient heat/fire aura behind the 5090 FE (contained inside bounds)
         if (!isFront && st > 0) {
-            var pulse = 0.85 + 0.15 * Math.sin(fxRoot._time * (2.5 + st * 2.0));
-            var auraAlpha = (st === 1 ? 0.22 : (st === 2 ? 0.28 : (st === 3 ? 0.46 : 0.65))) * pulse;
+            var pulse = 0.88 + 0.12 * Math.sin(fxRoot._time * (3.0 + st * 2.2));
+            var auraAlpha = (st === 1 ? 0.22 : (st === 2 ? 0.28 : (st === 3 ? 0.48 : 0.68))) * pulse;
             var auraR = Math.min(w * 0.46, h * 0.46);
-            var aura = ctx.createRadialGradient(cx, cy, cardH * 0.10, cx, cy - cardH * 0.08, auraR);
+            var aura = ctx.createRadialGradient(cx, cy, cardH * 0.08, cx, cy - cardH * 0.14, auraR);
             if (st <= 2) {
-                aura.addColorStop(0.0, "rgba(255, 85, 0, " + auraAlpha.toFixed(3) + ")");
-                aura.addColorStop(0.55, "rgba(180, 35, 0, " + (auraAlpha * 0.45).toFixed(3) + ")");
+                aura.addColorStop(0.0, "rgba(255, 80, 0, " + auraAlpha.toFixed(3) + ")");
+                aura.addColorStop(0.55, "rgba(170, 30, 0, " + (auraAlpha * 0.45).toFixed(3) + ")");
                 aura.addColorStop(1.0, "rgba(0, 0, 0, 0)");
             } else {
-                aura.addColorStop(0.0, "rgba(255, 195, 40, " + auraAlpha.toFixed(3) + ")");
-                aura.addColorStop(0.45, "rgba(255, 65, 0, " + (auraAlpha * 0.65).toFixed(3) + ")");
+                aura.addColorStop(0.0, "rgba(255, 200, 50, " + auraAlpha.toFixed(3) + ")");
+                aura.addColorStop(0.45, "rgba(255, 60, 0, " + (auraAlpha * 0.65).toFixed(3) + ")");
                 aura.addColorStop(1.0, "rgba(0, 0, 0, 0)");
             }
             ctx.fillStyle = aura;
@@ -185,56 +192,70 @@ Item {
             if (p.front !== isFront) continue;
 
             var a = Math.max(0, Math.min(1, p.life));
+            // Smooth fade near top canvas edge so nothing ever cuts off flat
+            var edgeFade = Math.max(0.0, Math.min(1.0, (p.y - 6.0) / 30.0));
+            a *= edgeFade;
+            if (a <= 0.01) continue;
 
             if (p.kind === "smoke" || p.kind === "wisp") {
                 ctx.globalCompositeOperation = "source-over";
-                var smokeAlpha = (p.kind === "wisp" ? 0.16 : 0.36) * Math.sin(a * Math.PI);
-                var g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.size);
-                if (a > 0.65 && st >= 2) {
-                    g.addColorStop(0.0, "rgba(110, 62, 42, " + smokeAlpha.toFixed(3) + ")");
+                var smokeAlpha = (p.kind === "wisp" ? 0.15 : 0.34) * Math.sin(p.life * Math.PI) * edgeFade;
+                var sg = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.size);
+                if (p.life > 0.60 && st >= 2) {
+                    sg.addColorStop(0.0, "rgba(105, 55, 38, " + smokeAlpha.toFixed(3) + ")");
                 } else {
-                    g.addColorStop(0.0, "rgba(70, 74, 82, " + smokeAlpha.toFixed(3) + ")");
+                    sg.addColorStop(0.0, "rgba(58, 62, 70, " + smokeAlpha.toFixed(3) + ")");
                 }
-                g.addColorStop(1.0, "rgba(30, 32, 38, 0)");
-                ctx.fillStyle = g;
+                sg.addColorStop(1.0, "rgba(25, 27, 32, 0)");
+                ctx.fillStyle = sg;
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
                 ctx.fill();
             } else if (p.kind === "flame") {
+                // Soft volumetric stretched plasma wisp with additive blending (zero hard edges)
                 ctx.globalCompositeOperation = "lighter";
-                var flameH = p.size * (st >= 4 ? 1.85 : 1.55);
-                var flameW = p.size * 0.60;
-                var sway = Math.sin(fxRoot._time * 13.0 + p.seed) * flameW * 0.45;
-                var tipY = Math.max(4, p.y - flameH);
-                var edgeFade = Math.max(0.0, Math.min(1.0, (p.y - flameH * 0.4) / 26.0));
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate(p.tilt);
+                ctx.scale(0.58, 1.75);
 
-                var fg = ctx.createLinearGradient(p.x, p.y + flameW * 0.4, p.x + sway, tipY);
-                var fa = Math.min(0.85, a * (st >= 4 ? 0.72 : 0.58)) * edgeFade;
-                if (st >= 4 && a > 0.55) {
-                    fg.addColorStop(0.0, "rgba(255, 245, 190, " + fa.toFixed(3) + ")");
-                    fg.addColorStop(0.45, "rgba(255, 130, 15, " + (fa * 0.78).toFixed(3) + ")");
-                    fg.addColorStop(1.0, "rgba(210, 30, 0, 0)");
-                } else {
-                    fg.addColorStop(0.0, "rgba(255, 190, 50, " + fa.toFixed(3) + ")");
-                    fg.addColorStop(0.5, "rgba(255, 70, 5, " + (fa * 0.72).toFixed(3) + ")");
+                var fg = ctx.createRadialGradient(0, 0, 0.5, 0, 0, p.size);
+                var fa = Math.min(0.75, a * (st >= 4 ? 0.55 : 0.44));
+                if (p.life > 0.62) {
+                    // White-hot / bright yellow base core
+                    fg.addColorStop(0.0, "rgba(255, 250, 210, " + fa.toFixed(3) + ")");
+                    fg.addColorStop(0.35, "rgba(255, 175, 35, " + (fa * 0.78).toFixed(3) + ")");
+                    fg.addColorStop(0.75, "rgba(255, 65, 5, " + (fa * 0.32).toFixed(3) + ")");
                     fg.addColorStop(1.0, "rgba(180, 15, 0, 0)");
+                } else if (p.life > 0.28) {
+                    // Flickering orange mid-flame
+                    fg.addColorStop(0.0, "rgba(255, 165, 30, " + fa.toFixed(3) + ")");
+                    fg.addColorStop(0.45, "rgba(255, 60, 0, " + (fa * 0.72).toFixed(3) + ")");
+                    fg.addColorStop(1.0, "rgba(160, 10, 0, 0)");
+                } else {
+                    // Deep crimson dying flame tip
+                    fg.addColorStop(0.0, "rgba(255, 55, 0, " + (fa * 0.8).toFixed(3) + ")");
+                    fg.addColorStop(0.6, "rgba(170, 15, 0, " + (fa * 0.35).toFixed(3) + ")");
+                    fg.addColorStop(1.0, "rgba(80, 0, 0, 0)");
                 }
 
                 ctx.fillStyle = fg;
                 ctx.beginPath();
-                ctx.moveTo(p.x, p.y + flameW * 0.35);
-                ctx.quadraticCurveTo(p.x - flameW, p.y - flameH * 0.32, p.x + sway, tipY);
-                ctx.quadraticCurveTo(p.x + flameW, p.y - flameH * 0.32, p.x, p.y + flameW * 0.35);
-                ctx.closePath();
+                ctx.arc(0, 0, p.size, 0, Math.PI * 2);
                 ctx.fill();
-            } else if (p.kind === "ember") {
+                ctx.restore();
+            } else if (p.kind === "spark") {
+                // Motion-streaked ember spark
                 ctx.globalCompositeOperation = "lighter";
+                ctx.strokeStyle = st >= 4
+                    ? "rgba(255, 235, 145, " + a.toFixed(3) + ")"
+                    : "rgba(255, 145, 30, " + a.toFixed(3) + ")";
+                ctx.lineWidth = p.size;
+                ctx.lineCap = "round";
                 ctx.beginPath();
-                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-                ctx.fillStyle = st >= 4
-                    ? "rgba(255, 235, 130, " + a.toFixed(3) + ")"
-                    : "rgba(255, 130, 25, " + a.toFixed(3) + ")";
-                ctx.fill();
+                ctx.moveTo(p.x, p.y);
+                ctx.lineTo(p.x - p.vx * 2.2, p.y - p.vy * 2.6);
+                ctx.stroke();
             }
         }
         ctx.globalCompositeOperation = "source-over";
@@ -261,7 +282,7 @@ Item {
         source: "../../assets/rtx5090_fe.png"
     }
 
-    // Front layer: embers, sparks, and foreground flame/smoke wisps
+    // Front layer: sparks and foreground flame/smoke wisps
     Canvas {
         id: frontCanvas
         anchors.fill: parent
