@@ -26,16 +26,18 @@ Item {
     }
 
     ColumnLayout {
-        anchors.fill: parent
-        anchors.margins: Math.round(8 * fullRep.uiScale)
-        spacing: Math.round(4 * fullRep.uiScale)
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.leftMargin: Math.round(12 * fullRep.uiScale)
+        anchors.rightMargin: Math.round(12 * fullRep.uiScale)
+        spacing: Math.round(2 * fullRep.uiScale)
 
         // Frameless RTX 5090 FE floating with dynamic Smolder / Smoke / Fire / Blazing Fire
         Item {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.preferredHeight: Math.min(fullRep.height - Math.round(68 * fullRep.uiScale), Math.round(215 * fullRep.uiScale))
             Layout.minimumHeight: Math.round(120 * fullRep.uiScale)
-            implicitHeight: Math.round(240 * fullRep.uiScale)
 
             Components.GpuFireFx {
                 anchors.fill: parent
@@ -56,13 +58,13 @@ Item {
                 onClicked: fullRep.showProcesses = true
             }
 
-            // Minimal floating temp / fire-stage readout at top-right (click to preview fire stages)
+            // Minimal floating temp / fire-stage readout right above the 5090 FE
             Row {
                 id: tempRow
                 anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.topMargin: Math.round(4 * fullRep.uiScale)
-                anchors.rightMargin: Math.round(6 * fullRep.uiScale)
+                anchors.topMargin: Math.round(16 * fullRep.uiScale)
+                anchors.rightMargin: Math.round(14 * fullRep.uiScale)
                 spacing: Math.round(8 * fullRep.uiScale)
                 visible: !fullRep.showProcesses
 
@@ -300,14 +302,13 @@ Item {
             }
         }
 
-        // Frameless 3-column telemetry readout floating cleanly below the 5090 FE
+        // Frameless 3-column telemetry readout tightly grouped below the 5090 FE
         RowLayout {
-            Layout.fillWidth: true
+            Layout.alignment: Qt.AlignHCenter
+            Layout.preferredWidth: Math.min(parent.width, Math.round(280 * fullRep.uiScale))
             Layout.fillHeight: false
-            Layout.preferredHeight: Math.round(54 * fullRep.uiScale)
-            Layout.leftMargin: Math.round(10 * fullRep.uiScale)
-            Layout.rightMargin: Math.round(10 * fullRep.uiScale)
-            spacing: Math.round(14 * fullRep.uiScale)
+            Layout.preferredHeight: Math.round(52 * fullRep.uiScale)
+            spacing: Math.round(10 * fullRep.uiScale)
 
             // VRAM
             ColumnLayout {

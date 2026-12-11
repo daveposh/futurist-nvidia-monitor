@@ -250,9 +250,9 @@ Item {
         id: gpuImage
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 4
-        width: parent.width * 0.90
-        height: parent.height * 0.78
+        anchors.bottomMargin: 0
+        width: parent.width * 0.95
+        height: parent.height * 0.86
         fillMode: Image.PreserveAspectFit
         smooth: true
         mipmap: true
