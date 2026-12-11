@@ -234,7 +234,9 @@ Item {
                                     }
 
                                     Text {
-                                        text: "PID " + modelData.pid
+                                        text: modelData.name !== modelData.shortName
+                                            ? ("PID " + modelData.pid + " · " + modelData.shortName)
+                                            : ("PID " + modelData.pid)
                                         color: "#7f97b0"
                                         font.family: "Hack"
                                         font.pixelSize: Math.round(9 * fullRep.uiScale)

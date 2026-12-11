@@ -89,7 +89,10 @@ PlasmoidItem {
     readonly property string telemetryCmd:
         "nvidia-smi --query-gpu=name,power.draw,power.limit,memory.used,memory.total,utilization.gpu,temperature.gpu,fan.speed --format=csv,noheader,nounits 2>/dev/null; " +
         "nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader,nounits 2>/dev/null | awk -F',' '{gsub(/ /,\"\",$1); gsub(/ /,\"\",$2); if($1!=\"\") printf \"VMEM,%s,%s\\n\",$1,$2}'; " +
-        "nvidia-smi pmon -c 1 2>/dev/null | awk '!/^#/ && NF>=10 {printf \"PROC,%s,%s,%s\\n\",$2,$3,$10}'"
+        "PMON=$(nvidia-smi pmon -c 1 2>/dev/null | awk '!/^#/ && NF>=10 {printf \"%s,%s,%s\\n\",$2,$3,$10}'); " +
+        "printf \"%s\\n\" \"$PMON\" | awk '{if($0!=\"\") printf \"PROC,%s\\n\",$0}'; " +
+        "PIDS=$(printf \"%s\\n\" \"$PMON\" | cut -d',' -f1 | paste -sd, -); " +
+        "[ -n \"$PIDS\" ] && ps -p \"$PIDS\" -o pid=,args= 2>/dev/null | awk '{pid=$1; $1=\"\"; sub(/^[ \\t]+/,\"\"); printf \"CMD,%s,%s\\n\", pid, $0}'"
 
     toolTipMainText: gpuName
     toolTipSubText: "PWR: " + Math.round(powerDraw) + "/" + Math.round(powerLimit) + "W | VRAM: "
@@ -121,12 +124,62 @@ PlasmoidItem {
         return isNaN(n) ? fallback : n;
     }
 
+    function resolveAppName(shortName, cmdline) {
+        if (!cmdline) return shortName;
+        var lower = cmdline.toLowerCase();
+
+        var known = [
+            ["comfyui", "ComfyUI"],
+            ["unsloth", "Unsloth"],
+            ["vllm", "vLLM"],
+            ["ollama", "Ollama"],
+            ["llama-server", "llama.cpp"],
+            ["llama.cpp", "llama.cpp"],
+            ["oobabooga", "TextGen WebUI"],
+            ["text-generation-webui", "TextGen WebUI"],
+            ["stable-diffusion-webui-forge", "SD Forge"],
+            ["stable-diffusion-webui", "SD WebUI"],
+            ["automatic1111", "SD WebUI"],
+            ["kohya", "Kohya SS"],
+            ["invokeai", "InvokeAI"],
+            ["jupyter", "Jupyter"],
+            ["gradio", "Gradio"],
+            ["streamlit", "Streamlit"],
+            ["uvicorn", "Uvicorn"],
+            ["blender", "Blender"]
+        ];
+        for (var k = 0; k < known.length; k++) {
+            if (lower.indexOf(known[k][0]) !== -1) {
+                return known[k][1];
+            }
+        }
+
+        if (shortName.toLowerCase().indexOf("python") === 0) {
+            var modMatch = cmdline.match(/\s-m\s+([^\s]+)/);
+            if (modMatch && modMatch[1]) {
+                return modMatch[1].split(".")[0];
+            }
+            var pyMatch = cmdline.match(/([^\s]+\.py)\b/);
+            if (pyMatch && pyMatch[1]) {
+                var parts = pyMatch[1].split("/");
+                var file = parts[parts.length - 1];
+                var generic = (file === "main.py" || file === "app.py" || file === "server.py" || file === "run.py" || file === "webui.py" || file === "launch.py");
+                if (generic && parts.length >= 2 && parts[parts.length - 2].length > 0) {
+                    return parts[parts.length - 2];
+                }
+                return file;
+            }
+        }
+        return shortName;
+    }
+
     function parseTelemetry(stdout) {
         if (!stdout) return;
         var lines = stdout.split(/\r?\n/);
         var parsedGpu = false;
         var vramByPid = {};
-        var procs = [];
+        var cmdByPid = {};
+        var rawProcs = [];
         var compCount = 0;
 
         for (var i = 0; i < lines.length; i++) {
@@ -138,6 +191,14 @@ PlasmoidItem {
                 if (vParts.length >= 3) {
                     vramByPid[vParts[1].trim()] = safeFloat(vParts[2], 0);
                 }
+            } else if (line.indexOf("CMD,") === 0) {
+                var firstComma = line.indexOf(",");
+                var secondComma = line.indexOf(",", firstComma + 1);
+                if (secondComma > firstComma) {
+                    var cPid = line.slice(firstComma + 1, secondComma).trim();
+                    var cArgs = line.slice(secondComma + 1).trim();
+                    cmdByPid[cPid] = cArgs;
+                }
             } else if (line.indexOf("PROC,") === 0) {
                 var pParts = line.split(",");
                 if (pParts.length >= 4) {
@@ -147,12 +208,11 @@ PlasmoidItem {
                     if (pidNum > 0) {
                         var isComp = (pType.indexOf("C") !== -1);
                         if (isComp) compCount += 1;
-                        procs.push({
+                        rawProcs.push({
                             pid: pidNum,
                             type: pType,
-                            name: pName,
-                            isCompute: isComp,
-                            vramMB: vramByPid[String(pidNum)] || 0
+                            shortName: pName,
+                            isCompute: isComp
                         });
                     }
                 }
@@ -190,6 +250,22 @@ PlasmoidItem {
 
         if (!parsedGpu) {
             gpuOnline = false;
+        }
+
+        var procs = [];
+        for (var j = 0; j < rawProcs.length; j++) {
+            var rp = rawProcs[j];
+            var pidStr = String(rp.pid);
+            var cmdline = cmdByPid[pidStr] || "";
+            var displayName = resolveAppName(rp.shortName, cmdline);
+            procs.push({
+                pid: rp.pid,
+                type: rp.type,
+                name: displayName,
+                shortName: rp.shortName,
+                isCompute: rp.isCompute,
+                vramMB: vramByPid[pidStr] || 0
+            });
         }
 
         procs.sort(function(a, b) {
