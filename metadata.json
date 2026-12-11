@@ -1,0 +1,19 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "Dave"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Futuristic cyberpunk telemetry HUD for NVIDIA GPU Power, VRAM, and System RAM",
+        "Icon": "utilities-system-monitor",
+        "Id": "org.kde.plasma.futuristgpu",
+        "License": "GPLv3",
+        "Name": "NEXUS // Nvidia GPU & RAM HUD",
+        "Version": "1.0.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-MainScript": "ui/main.qml"
+}

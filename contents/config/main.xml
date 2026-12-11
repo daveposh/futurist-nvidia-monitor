@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0
+      http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="General">
+        <entry name="pollInterval" type="Int">
+            <label>Telemetry polling interval in milliseconds</label>
+            <default>1000</default>
+        </entry>
+        <entry name="themeIndex" type="Int">
+            <label>HUD color theme (0=Cyber Cyan, 1=NVIDIA Emerald, 2=Crimson Redline, 3=Synthwave Ultraviolet)</label>
+            <default>0</default>
+        </entry>
+        <entry name="bgOpacity" type="Int">
+            <label>HUD chassis background opacity percentage</label>
+            <default>88</default>
+        </entry>
+        <entry name="showGraph" type="Bool">
+            <label>Show multi-channel telemetry oscilloscope</label>
+            <default>true</default>
+        </entry>
+        <entry name="showExtraMetrics" type="Bool">
+            <label>Show bottom micro-telemetry strip (clocks, temp, fan)</label>
+            <default>true</default>
+        </entry>
+    </group>
+</kcfg>
